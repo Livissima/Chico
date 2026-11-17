@@ -8,7 +8,7 @@ RELIGIOES = ("", "Budismo", "Catolicismo", "Evangelismo", "Congregação", "Esp�
 
 
 NUCLEO_FAMILIAR = (
-    "Mãe", "Pai", "Irmãos", "Madrasta", "Tutor Legal", "Tios", "Avós", "Primos", "Padrasto", "Outros",
+    "Mãe", "Pai", "Irmãos", "Madrasta", "Padrasto", "Primos", "Tios", "Avós", "Tutor Legal", "Outros",
 )
 
 RESPONSAVEL_MATRICULA = ("Mãe", "Pai", "Outro")

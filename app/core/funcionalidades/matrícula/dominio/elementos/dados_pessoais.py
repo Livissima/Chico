@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.core.funcionalidades.matrícula.dominio.campos import Campo, Linha
+from app.core.funcionalidades.matrícula.dominio.campos import Campo, Linha, Bloco
 from app.core.funcionalidades.matrícula.dominio.elementos.alternativas import UFS, ETNIAS, RELIGIOES, GENEROS
 from app.core.funcionalidades.matrícula.dominio.elementos.regrinhas import obrigatório, obrigatório_letra, \
     obrigatório_max, letra, número
@@ -126,12 +126,16 @@ linha3 = Linha(proporcoes=(1, 1), campos=(uf_naturalidade, município_naturalida
 linha4 = Linha(proporcoes=(1, 1, 1, 1, 1, 1), campos=(termo_cn, livro_cn, folha_cn, data_emissão_cn, cartório_cn, município_cn,))
 linha5 = Linha(proporcoes=(1, 1, 1, 1, 1), campos=(t_bermuda, t_camiseta, t_calça, t_jaqueta, t_tênis,))
 
-linhas_pessoal = (
+_linhas_pessoal1_4 = (
     linha1,
     linha2,
     linha3,
-    linha4,
-    linha5,
+    linha4
+)
+_linhas_pessoal5 = (linha5, )
+linhas_pessoal = (
+    Bloco('Informações e documentação pessoal básica', _linhas_pessoal1_4),
+    Bloco('Uniformes e calçados', _linhas_pessoal5)
 )
 
 # Regras que envolvem mais de um campo (verificadas ao gerar o relatório).

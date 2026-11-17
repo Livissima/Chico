@@ -1,5 +1,5 @@
 :root {
-  --text-main: #31333F;
+  --text-main: #868686;
   --text-label: #31333F;
   --bg-input: #F0F2F6;
   --border-input: #C3C6D0;
@@ -58,8 +58,8 @@ input, select {
 }
 
 input:focus, select:focus {
-  border-color: #FF4B4B;
-  box-shadow: 0 0 0 1px #FF4B4B;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 1px #ffffff;
 }
 
 input.invalido, select.invalido {
@@ -103,7 +103,7 @@ input:disabled, select:disabled {
 
 .erro-mensagem {
   color: var(--msg-erro);
-  font-size: 11px;
+  font-size: 12px;
   margin-top: 3px;
   display: none;
 }
@@ -128,6 +128,7 @@ input:disabled, select:disabled {
   padding: 14px 14px 2px 14px;
   margin-bottom: 18px;
   background: rgba(128, 128, 128, 0.06);
+    /*background: rgb(159 134 116 / 0.06);*/
 }
 
 .bloco-titulo {
@@ -146,7 +147,7 @@ label.com-idade {
 }
 
 .idade {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   opacity: 0.8;
   white-space: nowrap;
@@ -157,8 +158,8 @@ label.com-idade {
 .oculto { display: none !important; }
 
 button {
-  background-color: #FF4B4B;
-  color: white;
+  background-color: #1eb708;
+  color: #000000;
   border: none;
   padding: 12px 24px;
   font-size: 16px;

@@ -76,10 +76,11 @@ responsável_relação = Campo(
 
 núcleo_familiar = Campo(
     chave="nucleo_opcoes",
-    rotulo="Quem mora com o(a) estudante",
+    rotulo="Pessoas que moram na mesma casa que o(a) estudante",
     tipo=TipoCampo.MULTISELECT,
     opcoes=NUCLEO_FAMILIAR,
-    marcador="nuc"
+    marcador="nuc",
+    fonte_opcoes='18px'
 )
 núcleo_outros = Campo(
     chave="nuc_outros_texto",

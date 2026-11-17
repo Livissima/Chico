@@ -38,7 +38,7 @@ SECAO_DADOS_ESCOLARES = Seção(titulo="5. Dados Escolares e Matrícula", linhas
 regras_esquema = (
     *regras_pessoal,
     *regras_família,
-    CpfsDistintos(campos=(cpf_estudante.chave, pessoa_filiação_1.cpf, pessoa_filiação_2.cpf, pessoa_responsável.cpf, )),
+    CpfsDistintos(campos=(cpf_estudante.chave, pessoa_filiação_1.cpf, pessoa_filiação_2.cpf, pessoa_responsável.cpf )),
 )
 
 ESQUEMA = Esquema(

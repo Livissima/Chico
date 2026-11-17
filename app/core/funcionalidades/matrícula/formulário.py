@@ -3,7 +3,29 @@ import streamlit as st
 from app.core.funcionalidades.matrícula.composicao import montar_aplicacao
 
 st.set_page_config(page_title='Nova Matrícula', layout='wide')
-st.title('Preenchimento da Ficha de Matrícula', text_alignment='center')
+st.markdown(
+    """
+    <style>
+        header[data-testid="stHeader"] {
+            background: transparent;
+            height: 0px;
+        }
+        .block-container {
+            padding-top: 1.5rem;
+            padding-bottom: 1rem;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+st.markdown(
+    """
+    <h1 style='text-align: center; font-size: 28px; margin-top: 0; margin-bottom: 10px; padding: 0;'>
+        MATRÍCULA CHICO MENDES 2027
+    </h1>
+    """,
+    unsafe_allow_html=True,
+)
 
 servico, formulario = montar_aplicacao()
 

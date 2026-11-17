@@ -312,7 +312,7 @@ function validarCampo(el) {
 function validarObrigatorio(el) {
   if (el.type === 'checkbox' || !el.hasAttribute('data-obrigatorio')) return true;
   if (ignorado(el) || el.disabled || temValor(el)) return true;
-  definirErro('campo', idDoControle(el), 'Campo obrigatório.');
+  definirErro('campo', idDoControle(el), 'Preenchimento obrigatório.');
   return false;
 }
 

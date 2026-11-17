@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.core.funcionalidades.matrícula.dominio.campos import Campo, Linha
+from app.core.funcionalidades.matrícula.dominio.campos import Campo, Linha, Bloco
 from app.core.funcionalidades.matrícula.dominio.elementos.regrinhas import obrigatório, número
 from app.core.funcionalidades.matrícula.dominio.tipos import TipoDado
 
@@ -87,4 +87,13 @@ linha_endereço_3 = Linha(proporcoes=(1, 1, 1, 1), campos=(telefone_um, telefone
 linha_endereço_4 = Linha(proporcoes=(2, 2, 1), campos=(email, uc_equatorial, cad_único,))
 linha_endereço_5 = Linha(proporcoes=(1,), campos=(irmãos,))
 
-linhas_endereço = (linha_endereço_1, linha_endereço_2, linha_endereço_3, linha_endereço_4, linha_endereço_5, )
+_linhas_end = (linha_endereço_1, linha_endereço_2,  )
+_linhas_ctt_etc = (linha_endereço_3, linha_endereço_4, linha_endereço_5, )
+
+
+linhas_endereço = (
+    Bloco('Endereço', _linhas_end),
+    Bloco('Contato e etc', _linhas_ctt_etc),
+)
+
+

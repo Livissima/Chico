@@ -36,6 +36,7 @@ class Dependencia:
 
 @dataclass(frozen=True)
 class Campo:
+    #todo: Implementar um parâmetro para desativar o autocomplete do campo
     chave: str
     rotulo: str
     tipo: TipoCampo = TipoCampo.TEXTO
