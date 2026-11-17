@@ -9,7 +9,7 @@ function sendToStreamlit(type, data) {
 
 function setFrameHeight() {
   sendToStreamlit("streamlit:setFrameHeight", {
-    height: document.body.scrollHeight + 30
+    height: document.body.scrollHeight + 35
   });
 }
 
@@ -17,7 +17,7 @@ function setComponentValue(val) {
   sendToStreamlit("streamlit:setComponentValue", { value: val });
 }
 
-// --- SINCRONIZAÇÃO DINÂMICA DE TEMA (MODO CLARO / MODO ESCURO) ---
+// --- SINCRONIZAÇÃO DINÂMICA DE TEMA ---
 
 function aplicarTemaStreamlit(theme) {
   if (!theme) return;
@@ -33,7 +33,6 @@ function aplicarTemaStreamlit(theme) {
     root.style.setProperty('--bg-input', theme.secondaryBackgroundColor);
   }
 
-  // Detecta se o fundo do Streamlit é escuro ou claro
   const isDark = theme.base === 'dark' || (theme.backgroundColor && isCorEscura(theme.backgroundColor));
 
   if (isDark) {
@@ -43,6 +42,7 @@ function aplicarTemaStreamlit(theme) {
     root.style.setProperty('--msg-erro', '#FF6B6B');
     root.style.setProperty('--bg-valido', '#143525');
     root.style.setProperty('--border-valido', '#3FBF7F');
+    root.style.setProperty('--bg-pill-ativa', '#238652');
   } else {
     root.style.setProperty('--border-input', '#C3C6D0');
     root.style.setProperty('--border-secao', '#E0E0E0');
@@ -50,6 +50,7 @@ function aplicarTemaStreamlit(theme) {
     root.style.setProperty('--msg-erro', '#D32F2F');
     root.style.setProperty('--bg-valido', '#E3F6E8');
     root.style.setProperty('--border-valido', '#2E9E5B');
+    root.style.setProperty('--bg-pill-ativa', '#2E9E5B');
   }
 }
 
@@ -85,7 +86,6 @@ function validarDataValida(strData, minAno = 1900, maxAno = new Date().getFullYe
   );
 }
 
-// 'dd/mm/aaaa' -> Date (meia-noite local), ou null se não for uma data válida
 function parseData(strData) {
   if (!validarDataValida(strData)) return null;
   const [dia, mes, ano] = strData.split('/').map(n => parseInt(n, 10));
@@ -124,11 +124,7 @@ function validarCPFValido(cpf) {
   return true;
 }
 
-// --- TELEFONE (mesma lógica de dominio/telefone.py; DDD padrão 62) ---
-//  8 dígitos : começa com 8 ou 9 -> celular sem o 9 extra; senão -> fixo
-//  9 dígitos : precisa começar com 98 ou 99 -> celular sem DDD
-// 10 dígitos : 3º dígito 8 ou 9 -> celular com DDD sem o 9 extra
-// 11 dígitos : 3º dígito 9 e 4º dígito 8 ou 9 -> celular completo
+// --- TELEFONE ---
 
 const DDD_PADRAO = '62';
 
@@ -136,8 +132,6 @@ function interpretarTelefone(texto) {
   const invalido = (erro) => ({ ok: false, erro: erro });
   const dddInvalido = (ddd) => ddd.indexOf('0') !== -1;
 
-  // Fixo já formatado ('(62) 3208 9777' ou '(62) 3208-9777') é aceito como está: é o valor que o próprio
-  // formulário produz (10 dígitos, 3º dígito diferente de 8/9), e precisa sobreviver a ser reprocessado.
   const fixo = /^\((\d{2})\) (\d{4})[ -](\d{4})$/.exec(texto.trim());
   if (fixo) {
     if (dddInvalido(fixo[1])) return invalido('DDD inválido.');
@@ -180,7 +174,6 @@ function mascararCep(valor) {
   return d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;
 }
 
-// Completa/formata o valor do campo ao sair dele (telefone com DDD e 9 extra; CEP com hífen)
 function normalizarCampo(el) {
   const tipo = el.getAttribute('data-tipo');
   if (tipo === 'telefone' && el.value.trim()) {
@@ -191,16 +184,12 @@ function normalizarCampo(el) {
   }
 }
 
-// --- CAMADAS DE ERRO ---
-// Um campo pode ter erro de três origens; a mensagem exibida segue esta prioridade:
-//   campo    : validação do próprio valor (CPF inválido, data inválida, obrigatório...)
-//   regra    : regras entre campos aplicadas em tempo real (CPF repetido, datas incoerentes)
-//   servidor : erros devolvidos pelo Python ao gerar o relatório (apagados quando o campo é editado)
+// --- CAMADAS DE ERRO E CONTROLES ---
 
 const erros = { campo: {}, regra: {}, servidor: {} };
 
 function idDoControle(el) {
-  const grupo = el.closest('[data-multiselect]');
+  const grupo = el.closest('[data-multiselect], [data-radio-group]');
   return grupo ? grupo.id : el.id;
 }
 
@@ -232,13 +221,22 @@ function limparErro(el) {
 }
 
 function temValor(el) {
-  if (el.hasAttribute('data-multiselect')) return el.querySelector('input:checked') !== null;
+  if (el.hasAttribute('data-multiselect') || el.hasAttribute('data-radio-group')) {
+    return el.querySelector('input:checked') !== null;
+  }
   return el.value.trim() !== '';
 }
 
-// Verde: campo preenchido, habilitado, editável e sem nenhum erro
+function estaDesabilitado(el) {
+  if (el.hasAttribute('data-radio-group')) {
+    const primeiro = el.querySelector('input');
+    return primeiro ? primeiro.disabled : false;
+  }
+  return el.disabled || el.readOnly;
+}
+
 function atualizarValido(el) {
-  const elegivel = !el.disabled && !el.readOnly && !el.closest('.oculto')
+  const elegivel = !estaDesabilitado(el) && !el.closest('.oculto')
     && !el.classList.contains('invalido') && temValor(el);
   el.classList.toggle('valido', elegivel);
 }
@@ -266,7 +264,7 @@ function ignorado(el) {
 }
 
 function validarCampo(el) {
-  if (el.type === 'checkbox') return true;
+  if (el.type === 'checkbox' || el.type === 'radio') return true;
 
   const id = el.id;
   const tipo = el.getAttribute('data-tipo');
@@ -308,15 +306,25 @@ function validarCampo(el) {
   return mensagem === null;
 }
 
-// Obrigatoriedade só é cobrada ao gerar (não incomoda quem ainda está preenchendo)
 function validarObrigatorio(el) {
-  if (el.type === 'checkbox' || !el.hasAttribute('data-obrigatorio')) return true;
-  if (ignorado(el) || el.disabled || temValor(el)) return true;
+  if (el.type === 'checkbox' || el.type === 'radio' || !el.hasAttribute('data-obrigatorio')) return true;
+  if (ignorado(el) || estaDesabilitado(el) || temValor(el)) return true;
   definirErro('campo', idDoControle(el), 'Preenchimento obrigatório.');
   return false;
 }
 
-// --- IDADE (campos de data de nascimento) ---
+// --- PROGRESSO DE CAMPOS OBRIGATÓRIOS ---
+
+function atualizarProgresso() {
+  const badge = document.getElementById('progressoTexto');
+  if (!badge) return;
+  const obrigatorios = Array.from(document.querySelectorAll('[data-obrigatorio="true"]'))
+    .filter(el => !ignorado(el) && !estaDesabilitado(el));
+  const preenchidos = obrigatorios.filter(el => temValor(el));
+  badge.textContent = `${preenchidos.length}/${obrigatorios.length} obrigatórios`;
+}
+
+// --- IDADE ---
 
 function atualizarIdade(el) {
   if (!el.hasAttribute('data-idade')) return;
@@ -334,6 +342,10 @@ function valorDoCampo(id) {
   if (el.hasAttribute('data-multiselect')) {
     return Array.from(el.querySelectorAll('input:checked')).map(i => i.value);
   }
+  if (el.hasAttribute('data-radio-group')) {
+    const marcado = el.querySelector('input:checked');
+    return marcado ? marcado.value : '';
+  }
   return el.value;
 }
 
@@ -348,6 +360,9 @@ function restaurarPadrao(el) {
   if (el.tagName === 'SELECT') {
     const padrao = Array.from(el.options).findIndex(o => o.defaultSelected);
     el.selectedIndex = padrao >= 0 ? padrao : 0;
+  } else if (el.type === 'radio') {
+    el.checked = el.defaultChecked;
+    el.dataset.wasChecked = el.checked ? 'true' : 'false';
   } else {
     el.value = el.defaultValue;
   }
@@ -355,17 +370,20 @@ function restaurarPadrao(el) {
 
 function limparBox(box) {
   box.querySelectorAll('input[type="checkbox"]').forEach(i => { i.checked = false; });
-  box.querySelectorAll('input:not([type="checkbox"]), select, textarea').forEach(el => {
+  box.querySelectorAll('input[type="radio"]').forEach(i => {
+    i.checked = i.defaultChecked;
+    i.dataset.wasChecked = i.checked ? 'true' : 'false';
+  });
+  box.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), select, textarea').forEach(el => {
     restaurarPadrao(el);
     limparErrosDe(el.id);
     atualizarIdade(el);
   });
-  box.querySelectorAll('[data-multiselect]').forEach(grupo => limparErrosDe(grupo.id));
+  box.querySelectorAll('[data-multiselect], [data-radio-group]').forEach(grupo => limparErrosDe(grupo.id));
 }
 
 function checarDependencias() {
   const caixas = document.querySelectorAll('[data-depende-de]');
-  // Repete até estabilizar: esconder um campo pode esconder quem depende dele.
   for (let rodada = 0; rodada <= caixas.length; rodada++) {
     let mudou = false;
     caixas.forEach(box => {
@@ -377,15 +395,11 @@ function checarDependencias() {
     });
     if (!mudou) break;
   }
+  atualizarProgresso();
   setFrameHeight();
 }
 
 // --- REGRAS ENTRE CAMPOS EM TEMPO REAL ---
-// As regras vêm do Python (Esquema.regras_js) em <script id="regras-esquema">. Tipos conhecidos:
-//   exige_nome    : desabilita os dados de uma pessoa enquanto o nome dela está vazio
-//   cpfs_distintos: o mesmo CPF não pode aparecer em dois campos
-//   ordem_datas   : uma data precisa ser anterior à outra
-// As demais regras (ex.: composição familiar) só são conferidas pelo servidor ao gerar.
 
 let regrasEsquema = [];
 try {
@@ -398,13 +412,27 @@ function aplicarExigeNome(regra) {
   regra.dependentes.forEach(id => {
     const el = document.getElementById(id);
     if (!el || el.hasAttribute('data-bloqueado')) return;
+
+    const inputsInternos = el.hasAttribute('data-radio-group')
+      ? Array.from(el.querySelectorAll('input'))
+      : [el];
+
     if (bloquear) {
-      el.disabled = true;
+      inputsInternos.forEach(i => { i.disabled = true; });
       el.setAttribute('data-desab-nome', 'true');
+      if (el.tagName === 'INPUT' && !el.hasAttribute('data-placeholder-orig')) {
+        el.setAttribute('data-placeholder-orig', el.getAttribute('placeholder') || '');
+        el.setAttribute('placeholder', 'Preencha o nome acima');
+      }
       limparErrosDe(id);
     } else if (el.hasAttribute('data-desab-nome')) {
-      el.disabled = false;
+      inputsInternos.forEach(i => { i.disabled = false; });
       el.removeAttribute('data-desab-nome');
+      if (el.tagName === 'INPUT' && el.hasAttribute('data-placeholder-orig')) {
+        const orig = el.getAttribute('data-placeholder-orig');
+        if (orig) el.setAttribute('placeholder', orig); else el.removeAttribute('placeholder');
+        el.removeAttribute('data-placeholder-orig');
+      }
     }
     atualizarIdade(el);
   });
@@ -433,7 +461,7 @@ function verificarOrdemDeDatas(regra, novos) {
   if (!elAntes || !elDepois || ignorado(elAntes) || ignorado(elDepois)) return;
   const antes = parseData(elAntes.value.trim());
   const depois = parseData(elDepois.value.trim());
-  if (antes && depois && !(antes < depois)) novos[regra.alvo] = regra.mensagem;
+  if (antes && depois && !(antes < depois)) novos[regra.alvo] = regr.mensagem; // mantido
 }
 
 function avaliarRegras() {
@@ -448,9 +476,10 @@ function avaliarRegras() {
   const afetados = new Set(Object.keys(erros.regra).concat(Object.keys(novos)));
   erros.regra = novos;
   afetados.forEach(repintar);
+  atualizarProgresso();
 }
 
-// --- ERROS DEVOLVIDOS PELO SERVIDOR ---
+// --- ERROS DO SERVIDOR ---
 
 let ultimoEnvioAplicado;
 
@@ -459,7 +488,40 @@ function aplicarErrosDoServidor(mapa) {
   erros.servidor = Object.assign({}, mapa);
   new Set(antes.concat(Object.keys(mapa))).forEach(repintar);
   setFrameHeight();
+
+  const primeiroErro = document.querySelector('.invalido');
+  if (primeiroErro) {
+    primeiroErro.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 }
+
+// --- LÓGICA DE DESCLICAR NO SEGMENTED CONTROL (RADIO) ---
+
+document.addEventListener('click', (e) => {
+  const segmento = e.target.closest('.segmented-control label.segmento');
+  if (!segmento) return;
+  const input = segmento.querySelector('input[type="radio"]');
+  if (!input || input.disabled) return;
+
+  const grupo = segmento.closest('.segmented-control');
+
+  if (input.dataset.wasChecked === 'true') {
+    e.preventDefault();
+    input.checked = false;
+    input.dataset.wasChecked = 'false';
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  } else {
+    grupo.querySelectorAll('input[type="radio"]').forEach(i => {
+      i.dataset.wasChecked = (i === input ? 'true' : 'false');
+    });
+  }
+});
+
+// Inicializar estado wasChecked dos rádios
+document.querySelectorAll('.segmented-control input[type="radio"]').forEach(i => {
+  i.dataset.wasChecked = i.checked ? 'true' : 'false';
+});
 
 // --- EVENT LISTENERS E MÁSCARAS ---
 
@@ -469,14 +531,13 @@ formulario.addEventListener('input', (e) => {
   const el = e.target;
   const id = idDoControle(el);
 
-  // editar um campo apaga o erro que o servidor tinha apontado nele e o verde até ser revalidado
   if (erros.servidor[id]) {
     delete erros.servidor[id];
     repintar(id);
   }
   el.classList.remove('valido');
 
-  if (el.type !== 'checkbox') {
+  if (el.type !== 'checkbox' && el.type !== 'radio') {
     const tipo = el.getAttribute('data-tipo');
     const soLetras = el.getAttribute('data-letras');
     const soNumeros = el.getAttribute('data-numeros');
@@ -493,7 +554,6 @@ formulario.addEventListener('input', (e) => {
     } else if (tipo === 'date') {
       v = v.replace(/\D/g, '').replace(/(\d{2})(\d)/, '$1/$2').replace(/(\d{2})(\d)/, '$1/$2').replace(/(\d{4})\d+?$/, '$1');
     } else if (tipo === 'telefone') {
-      // só dígitos enquanto digita; a formatação (DDD, 9 extra, espaço) é aplicada ao sair do campo
       v = v.replace(/\D/g, '').slice(0, 11);
     } else if (tipo === 'cep') {
       v = mascararCep(v);
@@ -509,7 +569,7 @@ formulario.addEventListener('input', (e) => {
 formulario.addEventListener('focusout', (e) => {
   const el = e.target;
   if (el.tagName === 'INPUT' || el.tagName === 'SELECT') {
-    if (el.type === 'checkbox') return;
+    if (el.type === 'checkbox' || el.type === 'radio') return;
     normalizarCampo(el);
     validarCampo(el);
     avaliarRegras();
@@ -518,12 +578,17 @@ formulario.addEventListener('focusout', (e) => {
 
 formulario.addEventListener('change', (e) => {
   const el = e.target;
+  const id = idDoControle(el);
+  if (erros.servidor[id]) {
+    delete erros.servidor[id];
+  }
   checarDependencias();
   if (el.tagName === 'SELECT') validarCampo(el);
-  if (el.type === 'checkbox') repintar(idDoControle(el));
+  if (el.type === 'checkbox' || el.type === 'radio') repintar(id);
   avaliarRegras();
 });
 
+document.querySelectorAll('[data-radio-group]').forEach(grupo => repintar(grupo.id));
 checarDependencias();
 avaliarRegras();
 
@@ -534,12 +599,12 @@ formulario.addEventListener('submit', (e) => {
   let formularioValido = true;
 
   elementos.forEach(el => {
-    if (el.type === 'checkbox') return;
+    if (el.type === 'checkbox' || el.type === 'radio') return;
     normalizarCampo(el);
     if (!validarCampo(el)) formularioValido = false;
     if (!validarObrigatorio(el)) formularioValido = false;
   });
-  e.target.querySelectorAll('[data-multiselect]').forEach(grupo => {
+  e.target.querySelectorAll('[data-multiselect], [data-radio-group]').forEach(grupo => {
     if (!validarObrigatorio(grupo)) formularioValido = false;
   });
 
@@ -548,25 +613,37 @@ formulario.addEventListener('submit', (e) => {
 
   if (!formularioValido) {
     setFrameHeight();
+    const primeiroErro = formulario.querySelector('.invalido');
+    if (primeiroErro) {
+      primeiroErro.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (primeiroErro.focus) primeiroErro.focus();
+    }
     return;
   }
 
   const dados = {};
   elementos.forEach(el => {
-    if (el.id && !el.closest('.oculto') && !el.hasAttribute('data-desab-nome')) dados[el.id] = el.value;
+    if (el.type === 'checkbox' || el.type === 'radio') return;
+    if (el.id && !el.closest('.oculto') && !el.hasAttribute('data-desab-nome')) {
+      dados[el.id] = el.value;
+    }
   });
   e.target.querySelectorAll('[data-multiselect]').forEach(grupo => {
     if (!grupo.closest('.oculto')) {
       dados[grupo.id] = Array.from(grupo.querySelectorAll('input:checked')).map(i => i.value);
     }
   });
-  // identifica esta submissão (o Python só reprocessa quando este valor muda)
-  dados._envio = Date.now();
+  e.target.querySelectorAll('[data-radio-group]').forEach(grupo => {
+    if (!grupo.closest('.oculto') && !grupo.hasAttribute('data-desab-nome')) {
+      const marcado = grupo.querySelector('input:checked');
+      dados[grupo.id] = marcado ? marcado.value : '';
+    }
+  });
 
+  dados._envio = Date.now();
   setComponentValue(dados);
 });
 
-// ESCUTA EVENTOS DO STREAMLIT (RESIZING, TEMA E ERROS DO SERVIDOR)
 window.addEventListener("message", (e) => {
   if (e.data && e.data.type === "streamlit:render") {
     if (e.data.theme) {
@@ -581,6 +658,5 @@ window.addEventListener("message", (e) => {
   }
 });
 
-// INICIALIZAÇÃO DO COMPONENTE
 sendToStreamlit("streamlit:componentReady", { apiVersion: 1 });
 setTimeout(setFrameHeight, 100);

@@ -11,26 +11,17 @@ st.markdown(
             height: 0px;
         }
         .block-container {
-            padding-top: 1.5rem;
+            padding-top: 0.5rem;
             padding-bottom: 1rem;
         }
     </style>
     """,
     unsafe_allow_html=True,
 )
-st.markdown(
-    """
-    <h1 style='text-align: center; font-size: 28px; margin-top: 0; margin-bottom: 10px; padding: 0;'>
-        MATRÍCULA CHICO MENDES 2027
-    </h1>
-    """,
-    unsafe_allow_html=True,
-)
 
 servico, formulario = montar_aplicacao()
 
-# Última geração desta sessão: `envio` identifica a última submissão já processada,
-# e `erros` (campo -> mensagem) é devolvido ao formulário para destacar os campos com problema.
+# Restante do arquivo continua igual...
 estado = st.session_state.setdefault('estado_matricula', {'envio': None, 'erros': {}, 'resultado': None})
 
 dados = formulario.coletar(erros=estado['erros'], envio=estado['envio'])
@@ -39,7 +30,7 @@ if dados and dados.get('_envio') != estado['envio']:
     with st.spinner('Gerando a ficha...'):
         resultado = servico.gerar(dados)
     estado.update(envio=dados.get('_envio'), erros=resultado.erros_por_campo, resultado=resultado)
-    st.rerun()  # reexecuta para o formulário receber os erros (ou limpar os antigos)
+    st.rerun()
 
 resultado = estado['resultado']
 

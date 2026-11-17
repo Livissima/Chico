@@ -9,11 +9,28 @@
 <body>
 
   <form id="formMatricula" novalidate>
+
+    <!-- Cabeçalho compacto e barra de navegação fixos no topo -->
+    <header class="app-header-sticky">
+      <div class="app-titulo-compacto">MATRÍCULA CHICO MENDES 2027</div>
+      <div class="nav-secoes-container">
+        <nav class="nav-secoes" aria-label="Navegação entre seções">
+          <div class="nav-links">
+            {% for secao in esquema.secoes %}
+            <a href="#sec_{{ loop.index }}" class="nav-pill" data-alvo="sec_{{ loop.index }}">{{ secao.titulo }}</a>
+            {% endfor %}
+          </div>
+        </nav>
+        <div class="progresso-badge" id="badgeProgresso" title="Campos obrigatórios preenchidos">
+          <span id="progressoTexto">0/0 obrigatórios</span>
+        </div>
+      </div>
+    </header>
+
     {% include "formulario.html.j2" %}
     <button type="submit">Gerar Ficha de Matrícula</button>
   </form>
 
-  {# Regras entre campos que o navegador também aplica em tempo real (ver Esquema.regras_js) #}
   <script type="application/json" id="regras-esquema">{{ regras_js | tojson }}</script>
 
   <script>

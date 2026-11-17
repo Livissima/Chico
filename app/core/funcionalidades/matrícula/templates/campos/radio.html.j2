@@ -1,2 +1,9 @@
-{# Sim/Não é desenhado como lista suspensa (comportamento do formulário original). #}
-{% include "campos/select.html.j2" %}
+<div class="segmented-control" id="{{ campo.chave }}" data-radio-group="true"
+{%- for nome, valor in campo.atributos_comuns().items() %} {{ nome }}="{{ valor }}"{% endfor %}>
+  {% for opcao in campo.opcoes if opcao %}
+  <label class="segmento">
+    <input type="radio" name="{{ campo.chave }}" value="{{ opcao }}"{% if opcao == campo.valor_inicial %} checked{% endif %}{% if campo.bloqueado %} disabled{% endif %}>
+    <span>{{ opcao }}</span>
+  </label>
+  {% endfor %}
+</div>
