@@ -33,7 +33,7 @@ curso = Campo(
     chave="curso",
     rotulo="Curso",
     valor_padrao="199 - Ensino Fundamental de 6º ao 9º Ano",
-    regras=obrigatório_número_max(3),
+    # regras=obrigatório_número_max(3),
     bloqueado=True
 )
 num_matrícula = Campo(
