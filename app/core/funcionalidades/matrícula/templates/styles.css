@@ -1,3 +1,13 @@
+/* ==========================================================================
+   Formulário de matrícula (componente Streamlit, roda dentro de um iframe)
+
+   Estrutura de rolagem: UM único rolante.
+     .app-shell                  -> ocupa 100% da altura do iframe (definida pelo Streamlit via CSS)
+       .app-header               -> não rola (fica fora da área rolável): título + botões de seção
+       .form-content-scrollable  -> único elemento com barra de rolagem
+   Por isso não há position: sticky, scroll-margin-top fixo nem setFrameHeight.
+   ========================================================================== */
+
 :root {
   --text-main: #868686;
   --text-label: #31333F;
@@ -18,31 +28,31 @@ html, body {
   height: 100%;
   margin: 0;
   padding: 0;
-  overflow-y: auto; /* Ativa a rolagem interna no iframe */
+  overflow: hidden; /* quem rola é .form-content-scrollable */
   background: transparent;
-}
-
-html {
-  scroll-behavior: smooth;
 }
 
 body {
   font-family: system-ui, -apple-system, sans-serif;
   color: var(--text-main);
-  padding: 0 12px 24px 12px;
 }
 
-/* ---- Cabeçalho Fixo no Topo (Sticky) ---- */
-.app-header-sticky {
-  position: sticky;
-  top: 0;
-  z-index: 1000;
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* ---- Cabeçalho (fixo por estrutura, fora da área rolável) ---- */
+.app-header {
+  flex: none;
+  position: relative;
+  z-index: 1;
   background: var(--bg-input);
   border-bottom: 2px solid var(--border-secao);
   padding: 8px 12px;
-  margin: 0 -12px 16px -12px; /* Estica de ponta a ponta preenchendo o padding do body */
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  backdrop-filter: blur(8px);
 }
 
 .app-titulo-compacto {
@@ -65,32 +75,50 @@ body {
 .nav-secoes {
   display: flex;
   flex: 1;
-  justify-content: center; /* Botões centralizados */
+  min-width: 0;
+  justify-content: center;
 }
 
 .nav-links {
+  position: relative; /* referência para centralizar a pílula ativa (offsetLeft) */
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .nav-pill {
-  text-decoration: none;
+  font: inherit;
   font-size: 11px;
   font-weight: 600;
+  line-height: 1.3;
   color: var(--text-label);
   padding: 4px 10px;
   border-radius: 14px;
   border: 1px solid var(--border-input);
   background: rgba(128, 128, 128, 0.05);
-  transition: all 0.2s ease;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .nav-pill:hover {
   border-color: var(--border-valido);
   color: var(--border-valido);
   background: rgba(46, 158, 91, 0.08);
+}
+
+.nav-pill.ativa {
+  background: var(--bg-pill-ativa);
+  border-color: var(--bg-pill-ativa);
+  color: var(--text-pill-ativa);
+}
+
+.nav-pill:focus-visible,
+.segmented-control label.segmento:has(input:focus-visible),
+.multiselect label.opcao:has(input:focus-visible) {
+  outline: 2px solid var(--border-valido);
+  outline-offset: 2px;
 }
 
 .progresso-badge {
@@ -102,6 +130,15 @@ body {
   color: var(--border-valido);
   border: 1px solid var(--border-valido);
   white-space: nowrap;
+}
+
+/* ---- Área rolável (única barra de rolagem da página) ---- */
+.form-content-scrollable {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 12px 24px 12px;
 }
 
 .secao-titulo {
@@ -111,61 +148,27 @@ body {
   border-bottom: 2px solid var(--border-secao);
   padding-bottom: 6px;
   color: var(--text-main);
-  scroll-margin-top: 85px; /* Compensa a altura exata do cabeçalho fixo ao clicar nas pílulas */
 }
 
-/* O restante do seu styles.css (grid, campo-box, inputs, pílulas, segmented-control, etc.) continua igual... */
-
-.nav-secoes-container {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.nav-secoes {
-  display: flex;
-  flex: 1;
-  justify-content: center; /* Centralizado conforme solicitado */
-}
-
-.nav-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-}
-
-.nav-pill {
-  text-decoration: none;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-label);
-  padding: 4px 10px;
-  border-radius: 14px;
+.bloco {
   border: 1px solid var(--border-input);
-  background: rgba(128, 128, 128, 0.05);
-  transition: all 0.2s ease;
+  border-radius: 12px;
+  padding: 14px 14px 4px 14px;
+  margin-bottom: 18px;
+  background: rgba(128, 128, 128, 0.04);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 
-.nav-pill:hover {
-  border-color: var(--border-valido);
-  color: var(--border-valido);
-  background: rgba(46, 158, 91, 0.08);
-}
-
-.progresso-badge {
-  font-size: 11px;
+.bloco-titulo {
+  font-size: 15px;
   font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 14px;
-  background: var(--bg-valido);
-  color: var(--border-valido);
-  border: 1px solid var(--border-valido);
-  white-space: nowrap;
+  margin-bottom: 10px;
+  color: var(--text-main);
 }
 
+/* ---- Grade responsiva ----
+   O template define só --pct (largura desejada da linha). Telas médias usam no mínimo
+   2 colunas; telas estreitas empilham tudo em 1 coluna. */
 .grid {
   display: flex;
   flex-wrap: wrap;
@@ -176,6 +179,9 @@ body {
 }
 
 .campo-box {
+  --largura: calc(var(--pct, 100%) - 12px);
+  flex: 0 0 var(--largura);
+  max-width: var(--largura);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -183,6 +189,30 @@ body {
   position: relative;
 }
 
+@media (max-width: 900px) {
+  .campo-box { --largura: max(calc(var(--pct, 100%) - 12px), calc(50% - 6px)); }
+}
+
+@media (max-width: 600px) {
+  .campo-box { --largura: 100%; }
+  .bloco { padding: 12px 10px 2px 10px; }
+  .form-content-scrollable { padding: 0 8px 20px 8px; }
+  .app-header { padding: 6px 8px; }
+  .secao-titulo { font-size: 16px; }
+
+  /* pílulas de navegação em uma única linha (o cabeçalho não cresce) */
+  .nav-secoes-container { flex-wrap: nowrap; }
+  .nav-links {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-pill { flex: none; white-space: nowrap; }
+}
+
+/* ---- Campos ---- */
 label {
   font-size: 14px;
   font-weight: 600;
@@ -233,15 +263,11 @@ input.invalido:-webkit-autofill, select.invalido:-webkit-autofill {
   -webkit-box-shadow: 0 0 0 1000px var(--bg-invalido) inset !important;
 }
 
+/* Campo bloqueado: um único estilo para tudo que está desabilitado, seja por `bloqueado=True`
+   ou por regra (ExigeNome). Não recebe clique nem foco, o TAB pula e o cursor vira "proibido". */
 input:disabled, select:disabled {
-  opacity: 0.45;
+  opacity: 0.55;
   cursor: not-allowed;
-}
-
-.campo-box.bloqueado input, .campo-box.bloqueado select {
-  opacity: 0.75;
-  cursor: not-allowed;
-  border-style: dashed;
 }
 
 .erro-mensagem {
@@ -253,32 +279,6 @@ input:disabled, select:disabled {
 
 .campo-box.com-erro .erro-mensagem {
   display: block;
-}
-
-.secao-titulo {
-  font-size: 18px;
-  font-weight: 600;
-  margin: 24px 0 12px 0;
-  border-bottom: 2px solid var(--border-secao);
-  padding-bottom: 6px;
-  color: var(--text-main);
-  scroll-margin-top: 90px; /* Compensa a altura do header fixo */
-}
-
-.bloco {
-  border: 1px solid var(--border-input);
-  border-radius: 12px;
-  padding: 14px 14px 4px 14px;
-  margin-bottom: 18px;
-  background: rgba(128, 128, 128, 0.04);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-}
-
-.bloco-titulo {
-  font-size: 15px;
-  font-weight: 600;
-  margin-bottom: 10px;
-  color: var(--text-main);
 }
 
 label.com-idade {
@@ -299,7 +299,7 @@ label.com-idade {
 
 .oculto { display: none !important; }
 
-/* ---- Botão Principal de Envio ---- */
+/* ---- Botão principal de envio ---- */
 button[type="submit"] {
   background-color: #2E9E5B;
   color: #FFFFFF;
@@ -324,9 +324,11 @@ button[type="submit"]:active {
   transform: scale(0.99);
 }
 
-/* ---- Segmented Control (RADIO) - Agora com visual nítido de botão ---- */
+/* ---- Segmented control (RADIO) ----
+   O <input> fica invisível mas continua focável (teclado e leitores de tela). */
 .segmented-control {
   display: flex;
+  flex-wrap: wrap;
   width: 100%;
   background: var(--bg-input);
   border: 1px solid var(--border-input);
@@ -346,7 +348,8 @@ button[type="submit"]:active {
 }
 
 .segmented-control label.segmento {
-  flex: 1;
+  position: relative;
+  flex: 1 1 auto;
   margin: 0;
   text-align: center;
   padding: 7px 12px;
@@ -355,9 +358,9 @@ button[type="submit"]:active {
   border-radius: 6px;
   cursor: pointer;
   color: var(--text-label);
-  background: rgba(128, 128, 128, 0.12); /* Fundo visível simulando botão independente */
+  background: rgba(128, 128, 128, 0.12);
   border: 1px solid var(--border-input);
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
   user-select: none;
 }
 
@@ -374,16 +377,26 @@ button[type="submit"]:active {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
-.segmented-control input[type="radio"] {
-  display: none;
-}
-
+/* desabilitado: mesmo visual dos demais campos; o clique é ignorado pelo JS */
 .segmented-control:has(input:disabled) {
-  opacity: 0.45;
-  pointer-events: none;
+  opacity: 0.55;
 }
 
-/* ---- multiselect em formato de pílulas (chips) ---- */
+.segmented-control label.segmento:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.segmented-control label.segmento:has(input:disabled):hover {
+  background: rgba(128, 128, 128, 0.12);
+  border-color: var(--border-input);
+}
+
+.segmented-control label.segmento:has(input:checked:disabled):hover {
+  background-color: var(--bg-pill-ativa) !important;
+  border-color: var(--bg-pill-ativa) !important;
+}
+
+/* ---- Multiselect em formato de pílulas (chips) ---- */
 .multiselect {
   display: flex;
   flex-wrap: wrap;
@@ -404,6 +417,7 @@ button[type="submit"]:active {
 }
 
 .multiselect label.opcao {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -416,7 +430,7 @@ button[type="submit"]:active {
   border: 1px solid var(--border-input);
   color: var(--text-label);
   border-radius: 20px;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
   user-select: none;
 }
 
@@ -432,6 +446,19 @@ button[type="submit"]:active {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
+/* Inputs de radio/checkbox: invisíveis, porém focáveis (não usar display:none, que tira do TAB) */
+.segmented-control input[type="radio"],
 .multiselect input[type="checkbox"] {
-  display: none;
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
 }

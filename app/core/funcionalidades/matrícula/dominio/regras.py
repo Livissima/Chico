@@ -113,7 +113,7 @@ class ApenasLetras(Regra):
 def cpf_valido(texto: str) -> bool:
     digitos = só_dígitos(texto)
     if len(digitos) != 11 or digitos == digitos[0] * 11:
-        return False
+        return False 
     for tamanho in (9, 10):
         soma = sum(int(d) * peso for d, peso in zip(digitos[:tamanho], range(tamanho + 1, 1, -1)))
         resto = (soma * 10) % 11

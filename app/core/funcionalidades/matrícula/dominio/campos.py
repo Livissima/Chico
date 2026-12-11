@@ -7,12 +7,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any, Callable, Iterator, Mapping
+from typing import Any, Callable, Iterator, Mapping, Literal
 
 from .formatos import formato_de
 from .regras import Erro, Obrigatorio, Regra, regra_para
 from .regras_esquema import RegraDeEsquema
-from .texto import é_coleção, normalizar_valor, slug
+from .texto import é_coleção, normalizar_valor, slug, aplicar_case
 from .tipos import TipoCampo, TipoDado
 
 _CHAVE_VALIDA = re.compile(r"[a-z][a-z0-9_]*")
@@ -33,6 +33,8 @@ class Dependencia:
             return self.valor in atual
         return atual == self.valor
 
+
+TipoCase = Literal["upper", "lower", "proper"]
 
 @dataclass(frozen=True)
 class Campo:
@@ -56,6 +58,8 @@ class Campo:
     # Tamanho da fonte das opções (select e multiselect), ex.: "17px" ou "1.1rem".
     fonte_opcoes: str | None = None
 
+    case: TipoCase | None = None
+
     def __post_init__(self) -> None:
         if not _CHAVE_VALIDA.fullmatch(self.chave):
             raise ValueError(f"Chave inválida {self.chave!r}: use só a-z, 0-9 e _ (sem acento).")
@@ -75,6 +79,12 @@ class Campo:
         if self.tipo in (TipoCampo.SELECT, TipoCampo.RADIO) and isinstance(self.valor_padrao, str):
             if self.valor_padrao and self.valor_padrao not in self.opcoes:
                 raise ValueError(f"Campo {self.chave!r}: valor_padrao {self.valor_padrao!r} não está nas opções.")
+        if self.case is not None :
+            if self.case not in ("upper", "lower", "proper") :
+                raise ValueError(
+                    f"Campo {self.chave!r}: case inválido {self.case!r} (use 'upper', 'lower' ou 'proper').")
+            if self.tipo is not TipoCampo.TEXTO :
+                raise ValueError(f"Campo {self.chave!r}: case só pode ser usado em campos de texto.")
 
     # ---------------------------------------------------------------- valor
     @property
@@ -99,22 +109,25 @@ class Campo:
                 return erro
         return None
 
-    # ------------------------------------------------------------ formatação
+# ------------------------------------------------------------ formatação
     def formatar_formulario(self, valor: Any) -> Any:
         """Valor como fica no campo do formulário (ex.: telefone completo e com máscara)."""
         if é_coleção(valor):
             return [str(v) for v in valor]
-        return formato_de(self.tipo_dado).formulario(normalizar_valor(valor))
+        formatado = formato_de(self.tipo_dado).formulario(normalizar_valor(valor))
+        return aplicar_case(formatado, self.case)
 
     def para_ficha(self, valor: Any) -> Any:
         if é_coleção(valor):
             return [str(v) for v in valor]
-        return formato_de(self.tipo_dado).ficha(normalizar_valor(valor))
+        formatado = formato_de(self.tipo_dado).ficha(normalizar_valor(valor))
+        return aplicar_case(formatado, self.case)
 
     def para_json(self, valor: Any) -> Any:
         if self.tipo is TipoCampo.MULTISELECT:
             return [str(v) for v in valor] if é_coleção(valor) else []
-        return formato_de(self.tipo_dado).json(normalizar_valor(valor))
+        formatado = formato_de(self.tipo_dado).json(normalizar_valor(valor))
+        return aplicar_case(formatado, self.case)
 
     # ------------------------------------------------------------ apresentação
     def atributos_html(self) -> dict[str, str]:
@@ -124,6 +137,8 @@ class Campo:
             atributos["placeholder"] = self.tipo_dado.placeholder
         if self.tipo_dado.mostra_idade:
             atributos["data-idade"] = "true"
+        if self.case:
+            atributos["data-case"] = self.case
         for regra in self.regras:
             atributos.update(regra.atributos_html())
         return atributos

@@ -49,3 +49,21 @@ def analisar_data(texto: str, ano_minimo: int = 1900, ano_maximo: int | None = N
         return date(ano, mes, dia)
     except ValueError:
         return None
+
+
+
+def aplicar_case(texto: str, case: str | None) -> str:
+    _PREPOSICOES_PROPER = frozenset({"da", "de", "do", "das", "dos", "e"})
+    if not texto or not case:
+        return texto
+    if case == "upper":
+        return texto.upper()
+    if case == "lower":
+        return texto.lower()
+    if case == "proper":
+        palavras = texto.split()
+        return " ".join(
+            p.lower() if i > 0 and p.lower() in _PREPOSICOES_PROPER else p.lower().capitalize()
+            for i, p in enumerate(palavras)
+        )
+    return texto

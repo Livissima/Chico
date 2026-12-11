@@ -32,7 +32,7 @@ ano_letivo = Campo(
 curso = Campo(
     chave="curso",
     rotulo="Curso",
-    valor_padrao="199 - Ensino Fundamental de 6º ao 9º Ano",
+    valor_padrao="199",
     # regras=obrigatório_número_max(3),
     bloqueado=True
 )
@@ -75,15 +75,22 @@ preenchedora = Campo(
 #     rotulo="URL da Logo (opcional):"
 # )
 
+obs = Campo(
+    chave="obs",
+    rotulo='Observação / Anotação',
+)
+
 
 linha_escolares_1 = Linha(proporcoes=(1, 1, 1, 1), campos=(série, turma, ano_letivo, curso ))
 linha_escolares_2 = Linha(proporcoes=(1, 1, 1), campos=(data_matrícula, responsável_matrícula, num_matrícula ))
 linha_escolares_3 = Linha(proporcoes=(1,), campos=(responsável_matrícula_outro, ))
 linha_escolares_4 = Linha(proporcoes=(1, 1), campos=(preenchedora, ))
+linha_escolares_5 = Linha(proporcoes=(1, ), campos=(obs, ))
 
 linhas_escolares = (
     linha_escolares_1,
     linha_escolares_2,
     linha_escolares_3,
     linha_escolares_4,
+    linha_escolares_5
 )

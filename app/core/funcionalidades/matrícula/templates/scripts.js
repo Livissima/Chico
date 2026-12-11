@@ -7,12 +7,6 @@ function sendToStreamlit(type, data) {
   }, data), "*");
 }
 
-function setFrameHeight() {
-  sendToStreamlit("streamlit:setFrameHeight", {
-    height: document.body.scrollHeight + 35
-  });
-}
-
 function setComponentValue(val) {
   sendToStreamlit("streamlit:setComponentValue", { value: val });
 }
@@ -174,6 +168,26 @@ function mascararCep(valor) {
   return d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;
 }
 
+const PREPOSICOES_PROPER = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+
+function aplicarCase(texto, modo) {
+  if (!texto || !modo) return texto;
+  if (modo === 'upper') return texto.toUpperCase();
+  if (modo === 'lower') return texto.toLowerCase();
+  if (modo === 'proper') {
+    return texto
+      .trim()
+      .split(/\s+/)
+      .map((p, i) => {
+        const minu = p.toLowerCase();
+        if (i > 0 && PREPOSICOES_PROPER.has(minu)) return minu;
+        return minu.charAt(0).toUpperCase() + minu.slice(1);
+      })
+      .join(' ');
+  }
+  return texto;
+}
+
 function normalizarCampo(el) {
   const tipo = el.getAttribute('data-tipo');
   if (tipo === 'telefone' && el.value.trim()) {
@@ -181,6 +195,10 @@ function normalizarCampo(el) {
     if (tel.ok) el.value = formatarTelefone(tel, ' ');
   } else if (tipo === 'cep') {
     el.value = mascararCep(el.value);
+  }
+  const modoCase = el.getAttribute('data-case');
+  if (modoCase && el.value.trim()) {
+    el.value = aplicarCase(el.value, modoCase);
   }
 }
 
@@ -396,7 +414,6 @@ function checarDependencias() {
     if (!mudou) break;
   }
   atualizarProgresso();
-  setFrameHeight();
 }
 
 // --- REGRAS ENTRE CAMPOS EM TEMPO REAL ---
@@ -461,7 +478,7 @@ function verificarOrdemDeDatas(regra, novos) {
   if (!elAntes || !elDepois || ignorado(elAntes) || ignorado(elDepois)) return;
   const antes = parseData(elAntes.value.trim());
   const depois = parseData(elDepois.value.trim());
-  if (antes && depois && !(antes < depois)) novos[regra.alvo] = regr.mensagem; // mantido
+  if (antes && depois && !(antes < depois)) novos[regra.alvo] = regra.mensagem;
 }
 
 function avaliarRegras() {
@@ -487,41 +504,124 @@ function aplicarErrosDoServidor(mapa) {
   const antes = Object.keys(erros.servidor);
   erros.servidor = Object.assign({}, mapa);
   new Set(antes.concat(Object.keys(mapa))).forEach(repintar);
-  setFrameHeight();
 
   const primeiroErro = document.querySelector('.invalido');
   if (primeiroErro) {
-    primeiroErro.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    rolarAte(primeiroErro, 'center');
   }
 }
 
+// --- ROLAGEM: existe um único rolante, a área #areaRolavel (o cabeçalho fica fora dela) ---
+
+function rolarAte(el, bloco) {
+  const area = document.getElementById('areaRolavel');
+  if (!area || !el) return;
+  let topo = area.scrollTop + el.getBoundingClientRect().top - area.getBoundingClientRect().top;
+  topo -= bloco === 'center' ? (area.clientHeight - el.offsetHeight) / 2 : 8;
+  const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  area.scrollTo({ top: Math.max(0, topo), behavior: reduzir ? 'auto' : 'smooth' });
+}
+
+function configurarNavegacao() {
+  const area = document.getElementById('areaRolavel');
+  const nav = document.querySelector('.nav-links');
+  const pilulas = Array.from(document.querySelectorAll('.nav-pill'));
+  const secoes = pilulas.map(p => document.getElementById(p.dataset.alvo));
+  if (!area || pilulas.length === 0) return;
+
+  pilulas.forEach((pilula, i) => {
+    pilula.addEventListener('click', () => rolarAte(secoes[i], 'start'));
+  });
+
+  function destacarSecaoAtiva() {
+    const limite = area.getBoundingClientRect().top + 40;
+    let ativa = 0;
+    secoes.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= limite) ativa = i; });
+    if (area.scrollTop + area.clientHeight >= area.scrollHeight - 2) ativa = secoes.length - 1;
+    pilulas.forEach((p, i) => {
+      p.classList.toggle('ativa', i === ativa);
+      if (i === ativa) p.setAttribute('aria-current', 'true'); else p.removeAttribute('aria-current');
+    });
+    const p = pilulas[ativa];
+    if (nav && nav.scrollWidth > nav.clientWidth) {
+      nav.scrollLeft = p.offsetLeft - (nav.clientWidth - p.offsetWidth) / 2;
+    }
+  }
+
+  let agendado = false;
+  area.addEventListener('scroll', () => {
+    if (agendado) return;
+    agendado = true;
+    requestAnimationFrame(() => { agendado = false; destacarSecaoAtiva(); });
+  }, { passive: true });
+  destacarSecaoAtiva();
+}
+
 // --- LÓGICA DE DESCLICAR NO SEGMENTED CONTROL (RADIO) ---
+// O clique no label é tratado manualmente e cancelado (preventDefault), o que impede o clique
+// sintético no <input>. Assim cada clique é processado uma única vez (antes rodava duas vezes e
+// o segundo disparo desmarcava o que o primeiro acabara de marcar).
+
+function sincronizarRadios(grupo) {
+  grupo.querySelectorAll('input[type="radio"]').forEach(i => {
+    i.dataset.wasChecked = i.checked ? 'true' : 'false';
+  });
+}
+
+function alternarRadio(input) {
+  input.checked = !input.checked;
+  sincronizarRadios(input.closest('.segmented-control'));
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
 
 document.addEventListener('click', (e) => {
   const segmento = e.target.closest('.segmented-control label.segmento');
   if (!segmento) return;
   const input = segmento.querySelector('input[type="radio"]');
   if (!input || input.disabled) return;
+  if (e.target === input) return; // vindo do teclado (setas): seleção nativa
+  e.preventDefault();
+  alternarRadio(input);
+});
 
-  const grupo = segmento.closest('.segmented-control');
+// Teclado: setas movem a seleção (nativo); Espaço num radio já marcado desmarca, como o clique.
+// (O navegador não dispara "click" nesse caso, por isso é tratado aqui.)
+function radioDoTeclado(e) {
+  const alvo = e.target;
+  if (e.key !== ' ' || !alvo.matches || !alvo.matches('.segmented-control input[type="radio"]')) return null;
+  return alvo.disabled ? null : alvo;
+}
 
-  if (input.dataset.wasChecked === 'true') {
+document.addEventListener('keydown', (e) => {
+  const input = radioDoTeclado(e);
+  if (input && input.dataset.wasChecked === 'true') {
     e.preventDefault();
-    input.checked = false;
-    input.dataset.wasChecked = 'false';
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  } else {
-    grupo.querySelectorAll('input[type="radio"]').forEach(i => {
-      i.dataset.wasChecked = (i === input ? 'true' : 'false');
-    });
+    input.dataset.espacoTratado = '1';
+    alternarRadio(input);
   }
+});
+
+document.addEventListener('keyup', (e) => {
+  const input = radioDoTeclado(e);
+  if (input && input.dataset.espacoTratado) {
+    e.preventDefault(); // impede que o soltar da tecla remarque o radio
+    delete input.dataset.espacoTratado;
+  }
+});
+
+// Mantém wasChecked coerente com mudanças nativas (setas do teclado, restaurarPadrao etc.)
+document.addEventListener('change', (e) => {
+  const grupo = e.target.closest && e.target.closest('.segmented-control');
+  if (grupo && e.target.type === 'radio') sincronizarRadios(grupo);
 });
 
 // Inicializar estado wasChecked dos rádios
 document.querySelectorAll('.segmented-control input[type="radio"]').forEach(i => {
   i.dataset.wasChecked = i.checked ? 'true' : 'false';
 });
+
+configurarNavegacao();
 
 // --- EVENT LISTENERS E MÁSCARAS ---
 
@@ -557,6 +657,20 @@ formulario.addEventListener('input', (e) => {
       v = v.replace(/\D/g, '').slice(0, 11);
     } else if (tipo === 'cep') {
       v = mascararCep(v);
+    }
+
+    const modoCase = el.getAttribute('data-case');
+    if (modoCase === 'upper' || modoCase === 'lower') {
+      v = aplicarCase(v, modoCase);
+    }
+
+    if (v !== el.value) {
+      const inicio = el.selectionStart;
+      const fim = el.selectionEnd;
+      el.value = v;
+      if (inicio !== null && fim !== null && el.setSelectionRange) {
+        el.setSelectionRange(inicio, fim);
+      }
     }
 
     if (v !== el.value) el.value = v;
@@ -612,11 +726,10 @@ formulario.addEventListener('submit', (e) => {
   if (Object.keys(erros.regra).length > 0) formularioValido = false;
 
   if (!formularioValido) {
-    setFrameHeight();
     const primeiroErro = formulario.querySelector('.invalido');
     if (primeiroErro) {
-      primeiroErro.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      if (primeiroErro.focus) primeiroErro.focus();
+      rolarAte(primeiroErro, 'center');
+      if (primeiroErro.focus) primeiroErro.focus({ preventScroll: true });
     }
     return;
   }
@@ -654,9 +767,7 @@ window.addEventListener("message", (e) => {
       ultimoEnvioAplicado = args.envio;
       aplicarErrosDoServidor(args.erros || {});
     }
-    setFrameHeight();
   }
 });
 
 sendToStreamlit("streamlit:componentReady", { apiVersion: 1 });
-setTimeout(setFrameHeight, 100);

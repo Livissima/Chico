@@ -12,7 +12,9 @@ from app.core.funcionalidades.matrícula.dominio.tipos import TipoDado, TipoCamp
 nome_estudante = Campo(
     chave="nome_estudante",
     rotulo="Nome do Estudante",
-    regras=(Obrigatorio(), ComprimentoMinimo(3), ApenasLetras())
+    regras=(Obrigatorio(), ComprimentoMinimo(3), ApenasLetras()),
+    case='upper'
+
 )
 nome_social = Campo(
     chave="nome_social",

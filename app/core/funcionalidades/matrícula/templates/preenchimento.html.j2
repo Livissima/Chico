@@ -1,23 +1,24 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
 {{ styles | safe }}
   </style>
 </head>
 <body>
 
-  <form id="formMatricula" novalidate>
+  <form id="formMatricula" novalidate class="app-shell">
 
-    <!-- Cabeçalho compacto e barra de navegação fixos no topo -->
-    <header class="app-header-sticky">
+    <!-- Cabeçalho: fica fora da área rolável, por isso nunca sai da tela -->
+    <header class="app-header">
       <div class="app-titulo-compacto">MATRÍCULA CHICO MENDES 2027</div>
       <div class="nav-secoes-container">
         <nav class="nav-secoes" aria-label="Navegação entre seções">
           <div class="nav-links">
             {% for secao in esquema.secoes %}
-            <a href="#sec_{{ loop.index }}" class="nav-pill" data-alvo="sec_{{ loop.index }}">{{ secao.titulo }}</a>
+            <button type="button" class="nav-pill" data-alvo="sec_{{ loop.index }}">{{ secao.titulo }}</button>
             {% endfor %}
           </div>
         </nav>
@@ -27,8 +28,12 @@
       </div>
     </header>
 
-    {% include "formulario.html.j2" %}
-    <button type="submit">Gerar Ficha de Matrícula</button>
+    <!-- Única área com barra de rolagem -->
+    <div class="form-content-scrollable" id="areaRolavel">
+      {% include "formulario.html.j2" %}
+      <button type="submit">Gerar Ficha de Matrícula</button>
+    </div>
+
   </form>
 
   <script type="application/json" id="regras-esquema">{{ regras_js | tojson }}</script>
