@@ -664,12 +664,32 @@ formulario.addEventListener('input', (e) => {
       v = aplicarCase(v, modoCase);
     }
 
-    if (v !== el.value) {
+if (v !== el.value) {
       const inicio = el.selectionStart;
       const fim = el.selectionEnd;
-      el.value = v;
-      if (inicio !== null && fim !== null && el.setSelectionRange) {
-        el.setSelectionRange(inicio, fim);
+      const tamanhoAntes = el.value.length;
+
+      if (tipo === 'cpf' || tipo === 'date' || tipo === 'cep' || tipo === 'telefone') {
+        const digitosAntes = inicio !== null
+          ? el.value.slice(0, inicio).replace(/\D/g, '').length
+          : null;
+        el.value = v;
+        if (digitosAntes !== null && el.setSelectionRange) {
+          let pos = 0;
+          let cont = 0;
+          while (pos < v.length && cont < digitosAntes) {
+            if (/\d/.test(v[pos])) cont++;
+            pos++;
+          }
+          el.setSelectionRange(pos, pos);
+        }
+      } else {
+        el.value = v;
+        if (inicio !== null && fim !== null && el.setSelectionRange) {
+          const diff = tamanhoAntes - v.length;
+          const novaPos = Math.max(0, inicio - diff);
+          el.setSelectionRange(novaPos, fim === inicio ? novaPos : Math.max(0, fim - diff));
+        }
       }
     }
 
