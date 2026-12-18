@@ -220,6 +220,13 @@ label {
   color: var(--text-label);
 }
 
+.campo-box:not(.bloqueado):has([data-obrigatorio="true"]) > label > span:first-child::after {
+  content: "*";
+  color: var(--msg-erro);
+  margin-left: 3px;
+  font-weight: 700;
+}
+
 input, select {
   padding: 8px 10px;
   border: 1px solid var(--border-input);
@@ -461,4 +468,63 @@ button[type="submit"]:active {
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+}
+
+/* ---- Indicador de carregamento ao gerar ficha ---- */
+button[type="submit"]:disabled {
+  opacity: 0.7;
+  cursor: wait;
+  transform: none;
+}
+
+.overlay-gerando {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(2px);
+}
+
+.overlay-gerando.ativo {
+  display: flex;
+}
+
+.overlay-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 32px;
+  border-radius: 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-input);
+  color: var(--text-label);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  text-align: center;
+}
+
+.spinner-gerando {
+  width: 36px;
+  height: 36px;
+  border: 4px solid var(--border-input);
+  border-top-color: var(--border-valido);
+  border-radius: 50%;
+  animation: girar-spinner 0.8s linear infinite;
+}
+
+.overlay-titulo {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.overlay-subtitulo {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+@keyframes girar-spinner {
+  to { transform: rotate(360deg); }
 }

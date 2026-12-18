@@ -44,7 +44,7 @@ def mostrar_resultado(resultado) -> None:
         st.error('Corrija os campos destacados no formulário:\n\n' + '\n'.join(f'- {m}' for m in resultado.mensagens))
         return
 
-    st.success('Ficha gerada com sucesso!')
+    st.success('Ficha gerada com sucesso! Baixe o PDF e o JSON!! ')
     coluna_pdf, coluna_json = st.columns(2)
     coluna_pdf.download_button(
         label='📥 Baixar Ficha (PDF)',

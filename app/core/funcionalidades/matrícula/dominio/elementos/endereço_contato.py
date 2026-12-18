@@ -6,8 +6,9 @@ from app.core.funcionalidades.matrícula.dominio.tipos import TipoDado
 
 logradouro = Campo(
     chave="logradouro",
-    rotulo="Logradouro",
-    regras=obrigatório
+    rotulo="Logradouro (Rua, Avenida etc)",
+    regras=obrigatório,
+    case='proper'
 )
 quadra = Campo(
     chave="quadra",
@@ -15,8 +16,7 @@ quadra = Campo(
 )
 lote = Campo(
     chave="lote",
-    rotulo="Lote",
-    regras=número
+    rotulo="Lote"
 )
 número_casa = Campo(
     chave="numero",
@@ -30,32 +30,34 @@ cep = Campo(
 )
 complemento = Campo(
     chave="complemento",
-    rotulo="Complemento"
+    rotulo="Complemento (Casa, Apart, Chac)"
 )
 bairro = Campo(
     chave="bairro",
     rotulo="Bairro",
-    regras=obrigatório
+    regras=obrigatório,
+    case='proper'
 )
 município = Campo(
     chave="municipio",
     rotulo="Município",
-    regras=obrigatório
+    regras=obrigatório,
+    case='proper'
 )
 telefone_um = Campo(
     chave="celular_mae",
-    rotulo="Celular da Mãe",
+    rotulo="Telefone 1",
     tipo_dado=TipoDado.TELEFONE,
     regras=obrigatório
 )
 telefone_dois = Campo(
     chave="celular_pai",
-    rotulo="Celular do Pai",
+    rotulo="Telefone 2",
     tipo_dado=TipoDado.TELEFONE
 )
 telefone_três = Campo(
     chave="fone_contato",
-    rotulo="Telefone p/ Contato",
+    rotulo="Telefone 3",
     tipo_dado=TipoDado.TELEFONE
 )
 cel_fixo = Campo(

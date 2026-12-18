@@ -726,6 +726,30 @@ document.querySelectorAll('[data-radio-group]').forEach(grupo => repintar(grupo.
 checarDependencias();
 avaliarRegras();
 
+function definirCarregando(ativo) {
+  let overlay = document.getElementById('overlayGerando');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'overlayGerando';
+    overlay.className = 'overlay-gerando';
+    overlay.innerHTML =
+      '<div class="overlay-card">' +
+        '<div class="spinner-gerando"></div>' +
+        '<div class="overlay-titulo">Gerando ficha de matrícula...</div>' +
+        '<div class="overlay-subtitulo">Aguarde alguns segundos</div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+  }
+  overlay.classList.toggle('ativo', ativo);
+
+  const botao = formulario.querySelector('button[type="submit"]');
+  if (botao) {
+    botao.disabled = ativo;
+    botao.textContent = ativo ? 'Gerando ficha...' : 'Gerar Ficha de Matrícula';
+  }
+}
+
+
 formulario.addEventListener('submit', (e) => {
   e.preventDefault();
 
@@ -774,6 +798,11 @@ formulario.addEventListener('submit', (e) => {
   });
 
   dados._envio = Date.now();
+
+  dados._envio = Date.now();
+  definirCarregando(true);
+  setComponentValue(dados);
+
   setComponentValue(dados);
 });
 
@@ -785,9 +814,17 @@ window.addEventListener("message", (e) => {
     const args = e.data.args || {};
     if (args.envio !== ultimoEnvioAplicado) {
       ultimoEnvioAplicado = args.envio;
+      definirCarregando(false)
       aplicarErrosDoServidor(args.erros || {});
     }
   }
 });
+
+document.querySelectorAll('input[type="text"]:not([data-bloqueado="true"])').forEach(el => {
+  if (el.getAttribute('autocomplete') === 'on') return;
+  el.setAttribute('name', 'noac_' + el.id + '_' + Math.random().toString(36).slice(2, 8));
+  el.setAttribute('autocomplete', 'one-time-code');
+});
+
 
 sendToStreamlit("streamlit:componentReady", { apiVersion: 1 });

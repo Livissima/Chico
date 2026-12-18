@@ -11,7 +11,7 @@ NUCLEO_FAMILIAR = (
     "Mãe", "Pai", "Irmãos", "Madrasta", "Padrasto", "Primos", "Tios", "Avós", "Tutor Legal", "Outros",
 )
 
-RESPONSAVEL_MATRICULA = ("Mãe", "Pai", "Outro")
+RESPONSAVEL_MATRICULA = ('', "Mãe", "Pai", "Outro")
 
 NECESSIDADES = (
     "Dislexia", "Baixa Visão", "Deficiência Auditiva", "Transtorno do Espectro Autista", "Surdo cegueira",

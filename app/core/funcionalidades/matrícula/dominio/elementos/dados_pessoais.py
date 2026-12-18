@@ -68,7 +68,8 @@ uf_naturalidade = Campo(
 município_naturalidade = Campo(
     chave="municipio_naturalidade",
     rotulo="Município de Nascimento",
-    regras=obrigatório
+    regras=obrigatório,
+    case='proper'
 )
 termo_cn = Campo(
     chave="termo_cert_nasc",

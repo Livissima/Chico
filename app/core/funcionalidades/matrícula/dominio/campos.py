@@ -60,6 +60,8 @@ class Campo:
 
     case: TipoCase | None = None
 
+    autocomplete: bool = False
+
     def __post_init__(self) -> None:
         if not _CHAVE_VALIDA.fullmatch(self.chave):
             raise ValueError(f"Chave inválida {self.chave!r}: use só a-z, 0-9 e _ (sem acento).")
@@ -132,7 +134,10 @@ class Campo:
     # ------------------------------------------------------------ apresentação
     def atributos_html(self) -> dict[str, str]:
         """Atributos do <input> de texto (máscaras, limites e placeholder lidos pelo JS)."""
-        atributos = {"data-tipo": self.tipo_dado.tipo_js}
+        atributos = {
+            "data-tipo": self.tipo_dado.tipo_js,
+            'autocomplete' : 'on' if self.autocomplete else 'nope'
+        }
         if self.tipo_dado.placeholder:
             atributos["placeholder"] = self.tipo_dado.placeholder
         if self.tipo_dado.mostra_idade:

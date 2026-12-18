@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from app.core.funcionalidades.matrícula.dominio.campos import Bloco, Campo, Dependencia, Linha
-from app.core.funcionalidades.matrícula.dominio.elementos.alternativas import NUCLEO_FAMILIAR, NAO_SIM
+from app.core.funcionalidades.matrícula.dominio.elementos.alternativas import NUCLEO_FAMILIAR, NAO_SIM, UFS
 from app.core.funcionalidades.matrícula.dominio.elementos.dados_pessoais import dn as dn_estudante
 from app.core.funcionalidades.matrícula.dominio.regras import ComprimentoMaximo
 from app.core.funcionalidades.matrícula.dominio.regras_esquema import ComposicaoFamiliar, ExigeNome, OrdemDeDatas, Pessoa
@@ -20,7 +20,7 @@ def linha_docs_responsável(prefixo: str, pessoa: str, rotulo_cpf: str | None = 
     )
 
     título = Campo(f"{prefixo}_titulo", f"Título eleitoral ({pessoa})")
-    uf_eleitoral = Campo(f"{prefixo}_uf", f"UF de votação ({pessoa})", regras=(ComprimentoMaximo(2),) )
+    uf_eleitoral = Campo(f"{prefixo}_uf", f"UF de votação ({pessoa})", regras=(ComprimentoMaximo(2),), opcoes=UFS)
     zona_eleitoral = Campo(f"{prefixo}_zona", f"Zona eleitoral ({pessoa})")
     seção_eleitoral = Campo(f"{prefixo}_secao", f"Seção eleitoral ({pessoa})")
 
@@ -33,7 +33,8 @@ def linhas_filiação(numero: int, rotulo_nome: str, chave_falecido: str, rotulo
     prefixo, pessoa = f"filiacao{numero}", f"Filiação {numero}"
     nome = Campo(
         chave=f"{prefixo}_nome",
-        rotulo=rotulo_nome
+        rotulo=rotulo_nome,
+        case='proper'
     )
     dn_filiação = Campo(
         chave=f"{prefixo}_dn",
